@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "harnyx-ai"
+name = "harnyx-sdk"
 version = "0.1.0"
 description = "Official Python SDK for the Harnyx Research API."
 readme = "README.md"

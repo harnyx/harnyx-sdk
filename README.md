@@ -10,12 +10,12 @@ Create an API key in the [Harnyx Developer Console](https://console.harnyx.ai/ap
 export HARNYX_API_KEY="hnx_..."
 ```
 
-## Python (`harnyx-ai`)
+## Python (`harnyx-sdk`)
 
 Requires Python 3.10+.
 
 ```sh
-pip install harnyx-ai
+pip install harnyx-sdk
 ```
 
 ```python

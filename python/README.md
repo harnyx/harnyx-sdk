@@ -1,11 +1,11 @@
-# Harnyx Python SDK (`harnyx-ai`)
+# Harnyx Python SDK (`harnyx-sdk`)
 
 Official Python client for the [Harnyx Research API](https://harnyx.ai/docs).
 
 ## Installation
 
 ```sh
-pip install harnyx-ai
+pip install harnyx-sdk
 ```
 
 Requires Python 3.10+.
