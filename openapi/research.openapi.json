@@ -1,0 +1,1625 @@
+{
+  "components": {
+    "schemas": {
+      "BenchmarkMedians": {
+        "properties": {
+          "browsecomp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Browsecomp"
+          },
+          "deepsearchqa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deepsearchqa"
+          },
+          "draco": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draco"
+          }
+        },
+        "required": [
+          "draco",
+          "deepsearchqa",
+          "browsecomp"
+        ],
+        "title": "BenchmarkMedians",
+        "type": "object"
+      },
+      "ChampionModel": {
+        "properties": {
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "provider_unresolved": {
+            "title": "Provider Unresolved",
+            "type": "boolean"
+          },
+          "providers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_id",
+          "providers",
+          "provider_unresolved"
+        ],
+        "title": "ChampionModel",
+        "type": "object"
+      },
+      "DecisionUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "input_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens"
+          }
+        },
+        "title": "DecisionUsage",
+        "type": "object"
+      },
+      "ErrorBillingDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actual_cost_provider": {
+            "enum": [
+              "openrouter",
+              "ai_gateway",
+              "deepseek",
+              "cloudflare",
+              "octen",
+              "epochal"
+            ],
+            "title": "Actual Cost Provider",
+            "type": "string"
+          },
+          "actual_cost_usd": {
+            "minimum": 0.0,
+            "title": "Actual Cost Usd",
+            "type": "number"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionUsage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "actual_cost_usd",
+          "actual_cost_provider"
+        ],
+        "title": "ErrorBillingDTO",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "billing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBillingDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "title": "Error Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error_code",
+          "message"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "HostedExecutionProvenance": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact_id": {
+            "format": "uuid",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "fallback_used": {
+            "default": false,
+            "title": "Fallback Used",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "hosted",
+            "default": "hosted",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "artifact_id"
+        ],
+        "title": "HostedExecutionProvenance",
+        "type": "object"
+      },
+      "InputUploadRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "filename": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Filename",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "maximum": 1073741824.0,
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "size_bytes",
+          "sha256"
+        ],
+        "title": "InputUploadRequest",
+        "type": "object"
+      },
+      "InputUploadResponse": {
+        "properties": {
+          "file_id": {
+            "format": "uuid",
+            "title": "File Id",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "upload_url": {
+            "title": "Upload Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "upload_url",
+          "headers"
+        ],
+        "title": "InputUploadResponse",
+        "type": "object"
+      },
+      "JsonObject-Input": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue-Input"
+        },
+        "type": "object"
+      },
+      "JsonObject-Output": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue-Output"
+        },
+        "type": "object"
+      },
+      "JsonValue-Input": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "items": {
+              "$ref": "#/components/schemas/JsonValue-Input"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue-Input"
+            },
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "JsonValue-Output": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "items": {
+              "$ref": "#/components/schemas/JsonValue-Output"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue-Output"
+            },
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "ModelInventory": {
+        "properties": {
+          "models": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChampionModel"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Models"
+          },
+          "unavailable_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "live_provider_catalog",
+                  "unresolved_model_choice",
+                  "analysis_error"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable Reason"
+          }
+        },
+        "required": [
+          "models",
+          "unavailable_reason"
+        ],
+        "title": "ModelInventory",
+        "type": "object"
+      },
+      "NetworkExecutionProvenance": {
+        "additionalProperties": false,
+        "properties": {
+          "fallback_used": {
+            "const": false,
+            "default": false,
+            "title": "Fallback Used",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "network",
+            "default": "network",
+            "title": "Kind",
+            "type": "string"
+          },
+          "miner_hotkey": {
+            "title": "Miner Hotkey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "miner_hotkey"
+        ],
+        "title": "NetworkExecutionProvenance",
+        "type": "object"
+      },
+      "ResearchChampion": {
+        "properties": {
+          "artifact_id": {
+            "format": "uuid",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "benchmark_medians": {
+            "$ref": "#/components/schemas/BenchmarkMedians"
+          },
+          "inventory": {
+            "$ref": "#/components/schemas/ModelInventory"
+          }
+        },
+        "required": [
+          "artifact_id",
+          "inventory",
+          "benchmark_medians"
+        ],
+        "title": "ResearchChampion",
+        "type": "object"
+      },
+      "ResearchTaskCitation": {
+        "additionalProperties": false,
+        "properties": {
+          "excerpts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Excerpts",
+            "type": "array"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "title",
+          "excerpts"
+        ],
+        "title": "ResearchTaskCitation",
+        "type": "object"
+      },
+      "ResearchTaskCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hosted runtime only: runnable current or former overall or F1 champion. Omit to use the administrator pin in hosted runtime; must be omitted when `runtime='network'`.",
+            "title": "Artifact Id"
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hosted",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fallback policy for `runtime='network'`. `'hosted'` (default) automatically falls back to Harnyx's managed sandbox if no network provider is available or the network attempt fails (fallback cannot retract content already sent to an independent provider). `'none'` fails the task instead. Only valid when `runtime='network'`.",
+            "title": "Fallback"
+          },
+          "include_raw_tool_calls": {
+            "default": false,
+            "title": "Include Raw Tool Calls",
+            "type": "boolean"
+          },
+          "input": {
+            "minLength": 1,
+            "title": "Input",
+            "type": "string"
+          },
+          "input_file_ids": {
+            "default": [],
+            "description": "Hosted runtime only: uploaded files to expose under input/. Must be empty when `runtime='network'`.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Input File Ids",
+            "type": "array"
+          },
+          "mode": {
+            "default": "deep",
+            "description": "Research mode. `'deep'` (default) runs thorough deep research. `'fast'` runs lower-latency fast research (`runtime='hosted'` only).",
+            "enum": [
+              "deep",
+              "fast"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "output_schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonObject-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omit `output_schema` for a research report. People and AI agents can read Markdown with inline citations directly. Supply a JSON Schema only when downstream code requires a fixed JSON contract, such as a typed parser, a database import or ETL job, an automated dashboard, or a CI check. Use JSON Schema Draft 2020-12. References in `$ref` and `$dynamicRef` must be local fragments beginning with `#`. The schema may contain at most 80,000 compact JSON characters."
+          },
+          "post_processing": {
+            "default": true,
+            "description": "If an answer fails the requested schema, Harnyx can make up to five model calls to repair it. These calls can add time and model usage. A valid answer needs no repair. Set `post_processing` to `false` to skip repair and keep schema validation.",
+            "title": "Post Processing",
+            "type": "boolean"
+          },
+          "runtime": {
+            "default": "hosted",
+            "description": "Execution runtime. `'hosted'` (default) runs inside Harnyx's managed sandbox. `'network'` routes your prompt and any optional output schema through a permitted Harnyx network validator to an independent third-party research provider on Bittensor Subnet 67; `mode='fast'`, file uploads, and `artifact_id` are not supported in network runtime. Do not submit confidential, regulated, or sensitive personal data in network runtime.",
+            "enum": [
+              "hosted",
+              "network"
+            ],
+            "title": "Runtime",
+            "type": "string"
+          },
+          "stream": {
+            "default": false,
+            "title": "Stream",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "input"
+        ],
+        "title": "ResearchTaskCreateRequest",
+        "type": "object"
+      },
+      "ResearchTaskFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ResearchTaskFailureCode"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ResearchTaskFailure",
+        "type": "object"
+      },
+      "ResearchTaskFailureCode": {
+        "enum": [
+          "insufficient_credits",
+          "execution_timeout",
+          "invalid_output",
+          "execution_failed"
+        ],
+        "title": "ResearchTaskFailureCode",
+        "type": "string"
+      },
+      "ResearchTaskPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResearchTaskSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ResearchTaskPage",
+        "type": "object"
+      },
+      "ResearchTaskResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "citations": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ResearchTaskCitation"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citations"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credits_charged": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits Charged"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchTaskFailure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "executed_by": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "hosted": "#/components/schemas/HostedExecutionProvenance",
+                    "network": "#/components/schemas/NetworkExecutionProvenance"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/HostedExecutionProvenance"
+                  },
+                  {
+                    "$ref": "#/components/schemas/NetworkExecutionProvenance"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Execution provenance for completed tasks (`hosted` artifact or `network` provider hotkey). Always `null` while queued, in progress, or failed.",
+            "title": "Executed By"
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hosted",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fallback policy for network runtime (`hosted` or `none`), omitted for hosted runtime.",
+            "title": "Fallback"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "input": {
+            "description": "Complete Research Task input.",
+            "minLength": 1,
+            "title": "Input",
+            "type": "string"
+          },
+          "mode": {
+            "description": "Research mode used for this research task.",
+            "enum": [
+              "deep",
+              "fast"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional public supplementary content that may explain, qualify, support, or correct the answer. It shares the citations array and is outside output_schema; it cannot replace or repair an invalid output.",
+            "title": "Note"
+          },
+          "output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/JsonValue-Output"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The research answer is text by default. With a requested schema, the answer is a JSON value and may be null. Check status to distinguish a pending result from a completed null. Structured answers may contain at most 80,000 compact JSON characters. Oversized answers fail with invalid_output.",
+            "title": "Output"
+          },
+          "output_schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonObject-Output"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The caller\u2019s JSON Schema, included only when requested."
+          },
+          "runtime": {
+            "description": "Execution runtime used for this research task.",
+            "enum": [
+              "hosted",
+              "network"
+            ],
+            "title": "Runtime",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResearchTaskStatus"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "runtime",
+          "input",
+          "status",
+          "created_at",
+          "finished_at",
+          "output",
+          "citations",
+          "error",
+          "credits_charged"
+        ],
+        "title": "ResearchTaskResponse",
+        "type": "object"
+      },
+      "ResearchTaskStateEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "task": {
+            "$ref": "#/components/schemas/ResearchTaskResponse"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "task.snapshot",
+              "task.completed",
+              "task.failed"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "task_id",
+          "task"
+        ],
+        "title": "ResearchTaskStateEvent",
+        "type": "object"
+      },
+      "ResearchTaskStatus": {
+        "enum": [
+          "queued",
+          "in_progress",
+          "completed",
+          "failed"
+        ],
+        "title": "ResearchTaskStatus",
+        "type": "string"
+      },
+      "ResearchTaskSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "input_preview": {
+            "description": "First 500 characters of the Research Task input. Exact reads return the complete input.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Input Preview",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResearchTaskStatus"
+          }
+        },
+        "required": [
+          "id",
+          "input_preview",
+          "status",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "ResearchTaskSummary",
+        "type": "object"
+      },
+      "ResearchToolCallEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "title": "Call Id",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolCallOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchToolCallRaw"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "tool": {
+            "enum": [
+              "search_web",
+              "search_ai",
+              "fetch_page",
+              "embed_text",
+              "rerank",
+              "decision_query",
+              "llm_chat",
+              "test_tool",
+              "tooling_info"
+            ],
+            "title": "Tool",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "tool_call.started",
+              "tool_call.completed",
+              "tool_call.failed"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "task_id",
+          "call_id",
+          "tool",
+          "started_at",
+          "finished_at",
+          "outcome"
+        ],
+        "title": "ResearchToolCallEvent",
+        "type": "object"
+      },
+      "ResearchToolCallRaw": {
+        "additionalProperties": false,
+        "properties": {
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonValue-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "response": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonValue-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "request",
+          "response"
+        ],
+        "title": "ResearchToolCallRaw",
+        "type": "object"
+      },
+      "ToolCallOutcome": {
+        "description": "High-level outcome for a tool invocation.",
+        "enum": [
+          "ok",
+          "provider_error",
+          "budget_exceeded",
+          "internal_error",
+          "timeout"
+        ],
+        "title": "ToolCallOutcome",
+        "type": "string"
+      },
+      "WsdmBonuses": {
+        "properties": {
+          "active_parameter_artifact_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Active Parameter Artifact Ids",
+            "type": "array"
+          },
+          "total_parameter_artifact_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Total Parameter Artifact Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "active_parameter_artifact_ids",
+          "total_parameter_artifact_ids"
+        ],
+        "title": "WsdmBonuses",
+        "type": "object"
+      },
+      "WsdmBonusesWithMedians": {
+        "properties": {
+          "active_parameter_artifact_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Active Parameter Artifact Ids",
+            "type": "array"
+          },
+          "benchmark_medians_by_artifact_id": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BenchmarkMedians"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Benchmark Medians By Artifact Id",
+            "type": "object"
+          },
+          "total_parameter_artifact_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Total Parameter Artifact Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "active_parameter_artifact_ids",
+          "total_parameter_artifact_ids",
+          "benchmark_medians_by_artifact_id"
+        ],
+        "title": "WsdmBonusesWithMedians",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "PlatformApiKey": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "Harnyx Research API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/research/champions": {
+      "get": {
+        "description": "List runnable current and former champions, candidate model IDs and median benchmark scores.",
+        "operationId": "list_research_champions_v1_research_champions_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ResearchChampion"
+                  },
+                  "title": "Response List Research Champions V1 Research Champions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Platform API-key authentication failed.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer authentication challenge when API-key authentication fails.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "PlatformApiKey": []
+          }
+        ],
+        "summary": "List Research Champions"
+      }
+    },
+    "/v1/research/tasks": {
+      "get": {
+        "operationId": "list_research_tasks_v1_research_tasks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchTaskPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid Research Task cursor."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Platform API-key authentication failed.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer authentication challenge when API-key authentication fails.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed (`error_code: validation_failed`)."
+          }
+        },
+        "security": [
+          {
+            "PlatformApiKey": []
+          }
+        ],
+        "summary": "List Research Tasks"
+      },
+      "post": {
+        "operationId": "create_research_task_v1_research_tasks_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchTaskCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "task.completed": "#/components/schemas/ResearchTaskStateEvent",
+                      "task.failed": "#/components/schemas/ResearchTaskStateEvent",
+                      "task.snapshot": "#/components/schemas/ResearchTaskStateEvent",
+                      "tool_call.completed": "#/components/schemas/ResearchToolCallEvent",
+                      "tool_call.failed": "#/components/schemas/ResearchToolCallEvent",
+                      "tool_call.started": "#/components/schemas/ResearchToolCallEvent"
+                    },
+                    "propertyName": "type"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ResearchTaskStateEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ResearchToolCallEvent"
+                    }
+                  ],
+                  "title": "Response 200 Create Research Task V1 Research Tasks Post"
+                }
+              }
+            },
+            "description": "Current task state, recorded tool-call progress and the settled result as named SSE events."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchTaskResponse"
+                }
+              }
+            },
+            "description": "Research Task accepted.",
+            "headers": {
+              "Location": {
+                "description": "Relative URL for polling the accepted Research Task.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request or Idempotency-Key."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Platform API-key authentication failed.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer authentication challenge when API-key authentication fails.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Idempotency conflict, account task limit, or invalid account status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed (`error_code: validation_failed`)."
+          }
+        },
+        "security": [
+          {
+            "PlatformApiKey": []
+          }
+        ],
+        "summary": "Create Research Task"
+      }
+    },
+    "/v1/research/tasks/input-uploads": {
+      "post": {
+        "description": "Reserve an input file and obtain the headers and URL for its conditional S3 PUT.",
+        "operationId": "reserve_research_task_input_v1_research_tasks_input_uploads_post",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputUploadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Platform API-key authentication failed.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer authentication challenge when API-key authentication fails.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Inactive account."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed (`error_code: validation_failed`)."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Input storage unavailable."
+          }
+        },
+        "security": [
+          {
+            "PlatformApiKey": []
+          }
+        ],
+        "summary": "Reserve Research Task Input"
+      }
+    },
+    "/v1/research/tasks/{task_id}": {
+      "get": {
+        "operationId": "get_research_task_v1_research_tasks__task_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_raw_tool_calls",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Raw Tool Calls",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchTaskResponse"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchTaskResponse",
+                  "discriminator": {
+                    "mapping": {
+                      "task.completed": "#/components/schemas/ResearchTaskStateEvent",
+                      "task.failed": "#/components/schemas/ResearchTaskStateEvent",
+                      "task.snapshot": "#/components/schemas/ResearchTaskStateEvent",
+                      "tool_call.completed": "#/components/schemas/ResearchToolCallEvent",
+                      "tool_call.failed": "#/components/schemas/ResearchToolCallEvent",
+                      "tool_call.started": "#/components/schemas/ResearchToolCallEvent"
+                    },
+                    "propertyName": "type"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ResearchTaskStateEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ResearchToolCallEvent"
+                    }
+                  ],
+                  "title": "Response 200 Get Research Task V1 Research Tasks  Task Id  Get"
+                }
+              }
+            },
+            "description": "Current task state, recorded tool-call progress and the settled result as named SSE events."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Platform API-key authentication failed.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer authentication challenge when API-key authentication fails.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Research task not found (`error_code: not_found`)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed (`error_code: validation_failed`)."
+          }
+        },
+        "security": [
+          {
+            "PlatformApiKey": []
+          }
+        ],
+        "summary": "Get Research Task"
+      }
+    },
+    "/v1/research/wsdm/bonuses": {
+      "get": {
+        "description": "List runnable champion IDs whose selectable models have verified open weights and at most\n50B active or 50B total parameters. Each list is evaluated independently, including fallbacks.\nTeam compliance across the scoring period is subject to the organizer's audit.",
+        "operationId": "list_wsdm_bonuses_v1_research_wsdm_bonuses_get",
+        "parameters": [
+          {
+            "description": "Include benchmark medians for artifacts qualifying for either prize.",
+            "in": "query",
+            "name": "include_benchmark_medians",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Include benchmark medians for artifacts qualifying for either prize.",
+              "title": "Include Benchmark Medians",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WsdmBonusesWithMedians"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WsdmBonuses"
+                    }
+                  ],
+                  "title": "Response List Wsdm Bonuses V1 Research Wsdm Bonuses Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid benchmark median query parameter."
+          }
+        },
+        "security": [],
+        "summary": "List Wsdm Bonuses"
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.harnyx.ai"
+    }
+  ]
+}
