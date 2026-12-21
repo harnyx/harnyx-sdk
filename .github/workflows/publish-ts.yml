@@ -2,12 +2,20 @@ name: Publish TypeScript SDK
 
 on:
   push:
-    tags:
-      - "ts-v*"
+    branches:
+      - main
+    paths:
+      - "typescript/package.json"
+      - "typescript/src/**"
+      - ".github/workflows/publish-ts.yml"
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
+
+concurrency:
+  group: publish-ts
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -20,6 +28,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -27,25 +37,42 @@ jobs:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
 
+      - name: Check release version and tag
+        id: version
+        run: |
+          pkg_version="$(node -p 'require("./package.json").version')"
+          expected_tag="ts-v${pkg_version}"
+          echo "pkg_version=${pkg_version}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${expected_tag}" >> "${GITHUB_OUTPUT}"
+
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            if [[ "${GITHUB_REF_NAME}" != "${expected_tag}" ]]; then
+              echo "Tag (${GITHUB_REF_NAME}) does not match package.json version (${pkg_version})" >&2
+              exit 1
+            fi
+            echo "should_publish=true" >> "${GITHUB_OUTPUT}"
+            echo "create_tag=false" >> "${GITHUB_OUTPUT}"
+          else
+            git fetch --tags --force
+            if git rev-parse -q --verify "refs/tags/${expected_tag}" >/dev/null; then
+              echo "Tag ${expected_tag} already exists; skipping auto-publish."
+              echo "should_publish=false" >> "${GITHUB_OUTPUT}"
+              echo "create_tag=false" >> "${GITHUB_OUTPUT}"
+            else
+              echo "New version ${pkg_version} detected on main; will publish and tag ${expected_tag}."
+              echo "should_publish=true" >> "${GITHUB_OUTPUT}"
+              echo "create_tag=true" >> "${GITHUB_OUTPUT}"
+            fi
+          fi
+
       - name: Ensure npm >= 11.5.1 for OIDC Trusted Publishing
+        if: steps.version.outputs.should_publish == 'true'
         run: |
           npm install -g npm@^11.5.1
           npm --version
 
-      - name: Verify tag matches package version
-        run: |
-          if [[ "${GITHUB_REF_TYPE}" != "tag" || "${GITHUB_REF_NAME}" != ts-v* ]]; then
-            echo "Expected a ts-v* tag ref, got ${GITHUB_REF_TYPE}:${GITHUB_REF_NAME}" >&2
-            exit 1
-          fi
-          tag_version="${GITHUB_REF_NAME#ts-v}"
-          pkg_version="$(node -p 'require("./package.json").version')"
-          if [[ "${tag_version}" != "${pkg_version}" ]]; then
-            echo "Tag version (${tag_version}) does not match package.json (${pkg_version})" >&2
-            exit 1
-          fi
-
       - name: Install, verify, and build
+        if: steps.version.outputs.should_publish == 'true'
         run: |
           npm install
           npm run typecheck
@@ -53,4 +80,16 @@ jobs:
           npm run build
 
       - name: Publish to npm via OIDC Trusted Publishing
+        if: steps.version.outputs.should_publish == 'true'
         run: npm publish --provenance --access public
+
+      - name: Create git tag and GitHub Release
+        if: steps.version.outputs.should_publish == 'true' && steps.version.outputs.create_tag == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          gh release create "${tag}" \
+            --target "${GITHUB_SHA}" \
+            --title "TypeScript SDK ${tag}" \
+            --generate-notes

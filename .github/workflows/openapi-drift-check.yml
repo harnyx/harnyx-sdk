@@ -1,0 +1,86 @@
+name: Check OpenAPI Drift
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-drift:
+    name: Compare vendored OpenAPI against live harnyx.ai
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch live OpenAPI spec and compare
+        id: diff
+        run: |
+          python3 - <<'PY'
+          import difflib
+          import json
+          import os
+          import urllib.request
+
+          req = urllib.request.Request(
+              "https://harnyx.ai/api/research.openapi.json",
+              headers={"User-Agent": "harnyx-sdk-drift-check/1.0"},
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              live = json.loads(resp.read().decode("utf-8"))
+
+          with open("openapi/research.openapi.json", "r", encoding="utf-8") as fh:
+              vendored = json.load(fh)
+
+          live_norm = json.dumps(live, indent=2, sort_keys=True) + "\n"
+          vendored_norm = json.dumps(vendored, indent=2, sort_keys=True) + "\n"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              if live_norm == vendored_norm:
+                  print("No OpenAPI drift detected.")
+                  out.write("drifted=false\n")
+              else:
+                  diff_lines = list(
+                      difflib.unified_diff(
+                          vendored_norm.splitlines(),
+                          live_norm.splitlines(),
+                          fromfile="openapi/research.openapi.json (vendored)",
+                          tofile="https://harnyx.ai/api/research.openapi.json (live)",
+                          lineterm="",
+                      )
+                  )
+                  preview = "\n".join(diff_lines[:120])
+                  if len(diff_lines) > 120:
+                      preview += f"\n... ({len(diff_lines) - 120} more diff lines)"
+                  with open("/tmp/openapi-drift.diff", "w", encoding="utf-8") as df:
+                      df.write(preview + "\n")
+                  print(preview)
+                  out.write("drifted=true\n")
+          PY
+
+      - name: Open or update drift issue
+        if: steps.diff.outputs.drifted == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="OpenAPI drift detected against live harnyx.ai/api/research.openapi.json"
+          body=$(cat <<'EOF'
+          Live `https://harnyx.ai/api/research.openapi.json` differs from `openapi/research.openapi.json` in this repository.
+
+          Please review the diff below, update the Python (`harnyx-sdk`) and TypeScript (`harnyx`) SDKs if needed, bump `pyproject.toml` / `package.json`, and merge to `main` to auto-publish.
+
+          ```diff
+          EOF
+          )
+          body="${body}"$'\n'"$(cat /tmp/openapi-drift.diff)"$'\n'"\`\`\`"
+
+          existing="$(gh issue list --state open --search "in:title \"${title}\"" --json number --jq '.[0].number // empty')"
+          if [[ -n "${existing}" ]]; then
+            gh issue comment "${existing}" --body "${body}"
+          else
+            gh issue create --title "${title}" --body "${body}"
+          fi
