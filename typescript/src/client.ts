@@ -29,7 +29,7 @@ import type {
   WaitOptions,
 } from "./types.js";
 
-const SDK_VERSION = "0.1.0";
+const SDK_VERSION = "0.2.0";
 const DEFAULT_BASE_URL = "https://api.harnyx.ai";
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_WAIT_TIMEOUT_MS = 600_000;
@@ -207,7 +207,7 @@ async function buildApiError(response: Response): Promise<APIError | Insufficien
     message = `Harnyx API error (${statusCode}): ${text.trim().slice(0, 300)}`;
   }
 
-  if (statusCode === 402) {
+  if (statusCode === 402 && !response.headers.has("payment-required")) {
     return new InsufficientCreditsError(message, {
       code: errorCode ?? "insufficient_credits",
       task: null,
@@ -538,6 +538,7 @@ export class Harnyx {
     const raiseOnFailure = options.raiseOnFailure ?? true;
     const task = await this.create(params, { signal: options.signal });
 
+    options.onCreated?.(task);
     if (TERMINAL_STATUSES.has(task.status) && !options.onEvent) {
       if (raiseOnFailure) {
         raiseIfTaskFailed(task);

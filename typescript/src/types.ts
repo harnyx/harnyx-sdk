@@ -183,6 +183,7 @@ export interface StreamOptions extends RequestOptions {
 }
 
 export interface RunOptions extends WaitOptions {
+  onCreated?: (task: ResearchTask) => void;
   includeRawToolCalls?: boolean;
   onEvent?: (event: ResearchTaskEvent) => void | Promise<void>;
 }

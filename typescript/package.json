@@ -1,6 +1,6 @@
 {
   "name": "harnyx",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Official TypeScript SDK for the Harnyx Research API.",
   "license": "MIT",
   "type": "module",
@@ -48,12 +48,16 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "npm run build && vitest run"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "ajv": "^8.21.0",
     "tsup": "^8.5.0",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
+  },
+  "bin": {
+    "harnyx": "./dist/cli.mjs"
   }
 }

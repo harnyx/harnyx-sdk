@@ -1,6 +1,12 @@
 {
   "components": {
     "schemas": {
+      "AgentSignupRequest": {
+        "additionalProperties": false,
+        "properties": {},
+        "title": "AgentSignupRequest",
+        "type": "object"
+      },
       "BenchmarkMedians": {
         "properties": {
           "browsecomp": {
@@ -166,6 +172,28 @@
           "message"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "FundingStatus": {
+        "enum": [
+          "pending",
+          "settled",
+          "failed"
+        ],
+        "title": "FundingStatus",
+        "type": "string"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
         "type": "object"
       },
       "HostedExecutionProvenance": {
@@ -388,6 +416,193 @@
           "miner_hotkey"
         ],
         "title": "NetworkExecutionProvenance",
+        "type": "object"
+      },
+      "PaymentAssetResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "decimals": {
+            "title": "Decimals",
+            "type": "integer"
+          },
+          "is_fiat": {
+            "title": "Is Fiat",
+            "type": "boolean"
+          },
+          "network": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network"
+          },
+          "network_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network Reference"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "decimals",
+          "is_fiat",
+          "network",
+          "network_reference"
+        ],
+        "title": "PaymentAssetResponse",
+        "type": "object"
+      },
+      "PaymentFailureCode": {
+        "enum": [
+          "payment_expired",
+          "payment_failed"
+        ],
+        "title": "PaymentFailureCode",
+        "type": "string"
+      },
+      "PurchaseFailureResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/PaymentFailureCode"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "PurchaseFailureResponse",
+        "type": "object"
+      },
+      "PurchaseQuoteResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "credit_amount": {
+            "title": "Credit Amount",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "payment_amount": {
+            "title": "Payment Amount",
+            "type": "string"
+          },
+          "payment_asset": {
+            "$ref": "#/components/schemas/PaymentAssetResponse"
+          },
+          "service_fee_amount": {
+            "title": "Service Fee Amount",
+            "type": "string"
+          }
+        },
+        "required": [
+          "credit_amount",
+          "service_fee_amount",
+          "payment_amount",
+          "payment_asset",
+          "expires_at"
+        ],
+        "title": "PurchaseQuoteResponse",
+        "type": "object"
+      },
+      "PurchaseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "credit_amount": {
+            "description": "Decimal string from 1.00 to 1000.00 with exactly two decimal places.",
+            "pattern": "^0*(?:[1-9][0-9]{0,2}\\.[0-9]{2}|1000\\.00)$",
+            "title": "Credit Amount",
+            "type": "string"
+          },
+          "funding_method": {
+            "const": "x402",
+            "type": "string"
+          }
+        },
+        "required": [
+          "credit_amount",
+          "funding_method"
+        ],
+        "title": "PurchaseRequest",
+        "type": "object"
+      },
+      "PurchaseResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseFailureResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "funding_method": {
+            "title": "Funding Method",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/PurchaseQuoteResponse"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FundingStatus"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "funding_method",
+          "quote",
+          "created_at",
+          "finished_at",
+          "error"
+        ],
+        "title": "PurchaseResponse",
         "type": "object"
       },
       "ResearchChampion": {
@@ -842,6 +1057,16 @@
             "title": "Created At",
             "type": "string"
           },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchTaskFailure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "finished_at": {
             "anyOf": [
               {
@@ -997,6 +1222,36 @@
         "title": "ResearchToolCallRaw",
         "type": "object"
       },
+      "Signup": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "api_key": {
+            "title": "Api Key",
+            "type": "string"
+          },
+          "claim_url": {
+            "title": "Claim Url",
+            "type": "string"
+          },
+          "status": {
+            "const": "created",
+            "default": "created",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "api_key",
+          "claim_url"
+        ],
+        "title": "Signup",
+        "type": "object"
+      },
       "ToolCallOutcome": {
         "description": "High-level outcome for a tool invocation.",
         "enum": [
@@ -1008,6 +1263,46 @@
         ],
         "title": "ToolCallOutcome",
         "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
       },
       "WsdmBonuses": {
         "properties": {
@@ -1086,6 +1381,410 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/agents/signup": {
+      "post": {
+        "description": "Send an empty JSON object only when creating a new account. Save api_key and claim_url privately. Do not repeat signup after an uncertain outcome.",
+        "operationId": "signup_v1_agents_signup_post",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSignupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Signup"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Origin or caller IP rejected."
+          },
+          "404": {
+            "description": "Agent signup is closed on this deployment."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Content-Type must be application/json."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Signup limit reached. Respect Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Signup or IP screening unavailable."
+          }
+        },
+        "security": [],
+        "summary": "Signup"
+      }
+    },
+    "/v1/credit-purchases": {
+      "post": {
+        "description": "Active Developer API keys can purchase credits with x402 only. On 402 inspect PAYMENT-REQUIRED, verify asset, network, payee, amount and fees, and obtain approval before signing. Replay identical terms and Idempotency-Key with PAYMENT-SIGNATURE. On 202 poll the purchase by ID. A terminal 200 may include PAYMENT-RESPONSE.",
+        "operationId": "purchase_v1_credit_purchases_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "PAYMENT-SIGNATURE",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment-Signature"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseResponse"
+                }
+              }
+            },
+            "description": "Terminal x402 purchase.",
+            "headers": {
+              "PAYMENT-RESPONSE": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseResponse"
+                }
+              }
+            },
+            "description": "Accepted x402 payment is still settling."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid JSON (invalid_json)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Platform API-key authentication failed."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseResponse"
+                }
+              }
+            },
+            "description": "x402 payment is required or the supplied authorization is correctable.",
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Credentials, funding method or account not allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Purchase not found (not_found)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Changed purchase terms or inactive account."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed (validation_failed)."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal or database failure (internal_error)."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Provider/configuration unavailable (payment_provider_unavailable). Retry POST using the same Idempotency-Key."
+          }
+        },
+        "security": [
+          {
+            "PlatformApiKey": []
+          }
+        ],
+        "summary": "Purchase"
+      }
+    },
+    "/v1/credit-purchases/{purchase_id}": {
+      "get": {
+        "description": "Poll the purchase with the original account key until terminal.",
+        "operationId": "get_v1_credit_purchases__purchase_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Purchase Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Platform API-key authentication failed."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Caller is disabled or supplied conflicting credentials."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Purchase not found (not_found)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed (validation_failed)."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal or database failure (internal_error)."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Purchase status is unavailable (payment_provider_unavailable)."
+          }
+        },
+        "security": [
+          {
+            "PlatformApiKey": []
+          }
+        ],
+        "summary": "Get"
+      }
+    },
     "/v1/research/champions": {
       "get": {
         "description": "List runnable current and former champions, candidate model IDs and median benchmark scores.",

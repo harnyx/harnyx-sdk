@@ -128,6 +128,7 @@ describe("Harnyx TypeScript client", () => {
 
   it("maps HTTP error statuses to typed errors", async () => {
     const cases: Array<[number, Record<string, string>, new (...args: never[]) => Error]> = [
+      [401, { error_code: "missing_authorization", message: "Set a Bearer API key." }, AuthenticationError],
       [401, { error_code: "invalid_authorization_header", message: "bad key" }, AuthenticationError],
       [403, { error_code: "caller_not_allowed", message: "forbidden" }, AuthenticationError],
       [400, { error_code: "invalid_cursor", message: "bad cursor" }, ValidationError],
@@ -145,7 +146,9 @@ describe("Harnyx TypeScript client", () => {
         fetch: async () =>
           jsonResponse(body, status, status === 429 ? { "Retry-After": "5" } : {}),
       });
-      await expect(client.get(TASK_ID)).rejects.toBeInstanceOf(ErrClass);
+      const request = client.get(TASK_ID);
+      await expect(request).rejects.toBeInstanceOf(ErrClass);
+      await expect(request).rejects.toMatchObject({ message: body.message, errorCode: body.error_code });
     }
   });
 
