@@ -29,7 +29,7 @@ import type {
   WaitOptions,
 } from "./types.js";
 
-const SDK_VERSION = "0.1.0";
+const SDK_VERSION = "0.2.0";
 const DEFAULT_BASE_URL = "https://api.harnyx.ai";
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_WAIT_TIMEOUT_MS = 600_000;
