@@ -1,4 +1,4 @@
-import type { MissingKeyFix, ResearchTask } from "./types.js";
+import type { ResearchTask } from "./types.js";
 
 export class HarnyxError extends Error {
   constructor(message: string, options?: ErrorOptions) {
@@ -12,7 +12,6 @@ export interface APIErrorInit {
   statusCode: number;
   errorCode?: string | null;
   retryAfter?: number | null;
-  fix?: MissingKeyFix | null;
   responseBody?: unknown;
   cause?: unknown;
 }
@@ -21,7 +20,6 @@ export class APIError extends HarnyxError {
   readonly statusCode: number;
   readonly errorCode: string | null;
   readonly retryAfter: number | null;
-  readonly fix: MissingKeyFix | null;
   readonly responseBody: unknown;
 
   constructor(message: string, init: APIErrorInit) {
@@ -29,7 +27,6 @@ export class APIError extends HarnyxError {
     this.statusCode = init.statusCode;
     this.errorCode = init.errorCode ?? null;
     this.retryAfter = init.retryAfter ?? null;
-    this.fix = init.fix ?? null;
     this.responseBody = init.responseBody;
   }
 }

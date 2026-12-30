@@ -182,18 +182,6 @@ export interface StreamOptions extends RequestOptions {
   timeoutMs?: number;
 }
 
-export interface MissingKeyFix {
-  if: string;
-  request?: {
-    url: string;
-    method?: "POST";
-    headers?: Record<string, "application/json">;
-    body?: Record<string, never>;
-  } | null;
-  save_privately?: ["api_key", "claim_url"] | null;
-  retry?: { headers?: Record<string, "Bearer <api_key>"> };
-}
-
 export interface RunOptions extends WaitOptions {
   onCreated?: (task: ResearchTask) => void;
   includeRawToolCalls?: boolean;

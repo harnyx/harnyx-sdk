@@ -313,3 +313,14 @@ it("checks local references only in schema positions", async () => {
   }
   expect(requests).toHaveLength(0);
 });
+
+it("surfaces missing-key guidance without attempting signup", async () => {
+  const message = "Use the original account’s API key and retry with Authorization: Bearer <api_key>.";
+  handle = (_, res) => {
+    res.writeHead(401);
+    res.end(JSON.stringify({ error_code: "missing_authorization", message }));
+  };
+  const result = await run(["q"], api_key);
+  expect(result).toEqual({ exit: 3, out: "", err: message + "\n" });
+  expect(requests.map(request => request.url)).toEqual([tasks]);
+});

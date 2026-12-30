@@ -1,59 +1,10 @@
 {
   "components": {
     "schemas": {
-      "AgentSignupInstruction": {
-        "properties": {
-          "body": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "maxProperties": 0,
-            "title": "Body",
-            "type": "object"
-          },
-          "headers": {
-            "additionalProperties": {
-              "const": "application/json",
-              "type": "string"
-            },
-            "title": "Headers",
-            "type": "object"
-          },
-          "method": {
-            "const": "POST",
-            "default": "POST",
-            "title": "Method",
-            "type": "string"
-          },
-          "url": {
-            "title": "Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "url"
-        ],
-        "title": "AgentSignupInstruction",
-        "type": "object"
-      },
       "AgentSignupRequest": {
         "additionalProperties": false,
         "properties": {},
         "title": "AgentSignupRequest",
-        "type": "object"
-      },
-      "BearerRetry": {
-        "properties": {
-          "headers": {
-            "additionalProperties": {
-              "const": "Bearer <api_key>",
-              "type": "string"
-            },
-            "title": "Headers",
-            "type": "object"
-          }
-        },
-        "title": "BearerRetry",
         "type": "object"
       },
       "BenchmarkMedians": {
@@ -401,55 +352,6 @@
           }
         ]
       },
-      "MissingKeyFix": {
-        "properties": {
-          "if": {
-            "title": "If",
-            "type": "string"
-          },
-          "request": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AgentSignupInstruction"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "retry": {
-            "$ref": "#/components/schemas/BearerRetry"
-          },
-          "save_privately": {
-            "anyOf": [
-              {
-                "maxItems": 2,
-                "minItems": 2,
-                "prefixItems": [
-                  {
-                    "const": "api_key",
-                    "type": "string"
-                  },
-                  {
-                    "const": "claim_url",
-                    "type": "string"
-                  }
-                ],
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Save Privately"
-          }
-        },
-        "required": [
-          "if"
-        ],
-        "title": "MissingKeyFix",
-        "type": "object"
-      },
       "ModelInventory": {
         "properties": {
           "models": {
@@ -701,44 +603,6 @@
           "error"
         ],
         "title": "PurchaseResponse",
-        "type": "object"
-      },
-      "ResearchAuthErrorResponse": {
-        "properties": {
-          "billing": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ErrorBillingDTO"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "error_code": {
-            "title": "Error Code",
-            "type": "string"
-          },
-          "fix": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MissingKeyFix"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "error_code",
-          "message"
-        ],
-        "title": "ResearchAuthErrorResponse",
         "type": "object"
       },
       "ResearchChampion": {
@@ -1733,7 +1597,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResearchAuthErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -1856,7 +1720,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResearchAuthErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -1945,7 +1809,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResearchAuthErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -2027,7 +1891,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResearchAuthErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -2152,7 +2016,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResearchAuthErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -2236,7 +2100,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResearchAuthErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -2355,7 +2219,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResearchAuthErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },

@@ -77,7 +77,7 @@ let apiKey: string | undefined;
 function diagnostic(message: string, exit?: number) {
   const safe = stripVTControlCharacters(message)
     .replaceAll(apiKey ?? "\0", "[redacted]")
-    .replace(/hnyx_[a-zA-Z0-9]+|\S*\/claim#token=\S+|(?:authorization|cookie):[^\n]*/gi, "[redacted]")
+    .replace(/hnyx_[a-zA-Z0-9]+|\S*\/claim#token=\S+|authorization:(?! Bearer <api_key>\.?$)[^\n]*|cookie:[^\n]*/gi, "[redacted]")
     .replaceAll("\r", "").replaceAll("\x1b", "");
   console.error(json ? JSON.stringify({ message: safe, exit, task_id: taskId }) : safe);
 }
@@ -99,7 +99,10 @@ function taskFailure(code?: string | null, detail?: string, charged?: string | n
 function failure(error: unknown) {
   if (error instanceof Failure) return error;
   if (error instanceof CredentialError) return new Failure(3, error.message);
-  if (error instanceof AuthenticationError) return new Failure(3, "Authentication failed. Check your API key.");
+  if (error instanceof AuthenticationError) {
+    return new Failure(3, error.errorCode === "missing_authorization"
+      ? error.message : "Authentication failed. Check your API key.");
+  }
   if (error instanceof TimeoutError) return new Failure(5, "Timed out.");
   if (error instanceof TaskFailedError) {
     return taskFailure(error.code, error.message, error.task?.credits_charged);

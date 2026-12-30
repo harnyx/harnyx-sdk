@@ -18,7 +18,6 @@ import type {
   InputUploadRequest,
   InputUploadReservation,
   ListTasksParams,
-  MissingKeyFix,
   RequestOptions,
   ResearchChampion,
   ResearchTask,
@@ -189,16 +188,11 @@ async function buildApiError(response: Response): Promise<APIError | Insufficien
     body = text;
   }
 
-  let fix: MissingKeyFix | null = null;
   let errorCode: string | null = null;
   let message = `Harnyx API error (HTTP ${statusCode})`;
 
   if (body !== null && typeof body === "object" && !Array.isArray(body)) {
     const record = body as Record<string, unknown>;
-    const hint = record["fix"];
-    if (hint && typeof hint === "object" && "if" in hint && typeof hint.if === "string") {
-      fix = hint as MissingKeyFix;
-    }
     const rawCode = record["error_code"] ?? record["error"];
     const rawMessage = record["message"] ?? record["detail"];
     if (typeof rawCode === "string") {
@@ -221,7 +215,7 @@ async function buildApiError(response: Response): Promise<APIError | Insufficien
     });
   }
 
-  const init = { statusCode, errorCode, retryAfter, fix, responseBody: body };
+  const init = { statusCode, errorCode, retryAfter, responseBody: body };
   if (statusCode === 401 || statusCode === 403) {
     return new AuthenticationError(message, init);
   }
