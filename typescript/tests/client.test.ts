@@ -552,3 +552,21 @@ describe("Harnyx TypeScript client", () => {
     expect(Date.now() - started).toBeLessThan(500);
   });
 });
+
+it("exposes optional authentication recovery instructions without executing them", async () => {
+  const fix = {
+    if: "No key configured",
+    request: { method: "POST", url: "https://api.harnyx.ai/v1/agents/signup", body: {} },
+    save_privately: ["api_key", "claim_url"],
+    retry: { headers: { Authorization: "Bearer <api_key>" } },
+  };
+  for (const hint of [fix, undefined, null, "invalid"]) {
+    const client = new Harnyx({
+      apiKey: "test",
+      fetch: async () => jsonResponse({ error_code: "missing_authorization", fix: hint }, 401),
+    });
+    await expect(client.get(TASK_ID)).rejects.toMatchObject({
+      errorCode: "missing_authorization", fix: hint === fix ? fix : null,
+    });
+  }
+});

@@ -4,6 +4,68 @@ Official zero-dependency TypeScript/JavaScript client for the [Harnyx Research A
 
 Works in Node.js 20+, Bun, Deno, and Edge runtimes with standard `fetch` and Web Crypto.
 
+## Command line
+
+With Node.js 20 or later, run a question directly. npm may ask to install the package.
+
+```sh
+npx harnyx "How do the two latest Node.js LTS releases differ?" > report.md
+npx harnyx --timeout 120 --json "What changed in HTTP/3?" > task.json
+printf '%s\n' '{"type":"array","items":{"type":"string"}}' > schema.json
+npx harnyx --schema schema.json "List the sources for the HTTP/3 standard"
+```
+
+Pass one quoted question. Use `--` before a question that starts with a dash.
+`--help` and `--version` run offline. The default `--mode hosted` uses managed
+execution. **`--mode network` shares the question and schema with an independent
+provider** and allows hosted fallback. Keep sensitive data out of network requests.
+The CLI maps this flag to the API's `runtime` field.
+
+On success stdout contains the report with a trailing newline. `--schema FILE`
+sends a Draft 2020-12 JSON Schema object as `output_schema` (local fragment
+references only, up to 80,000 compact characters) and prints a JSON value,
+including `null` or a quoted string. `--json` takes precedence and prints the
+entire completed task. Task IDs, event names and diagnostics go to stderr,
+one JSON object per line with `--json`. Failures leave stdout empty.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Success |
+| 1 | Other API, task or connection failure |
+| 2 | Invalid arguments or schema |
+| 3 | Authentication, signup or credential storage failure |
+| 4 | Insufficient credits |
+| 5 | Local deadline or execution timeout |
+| 6 | Invalid output. The diagnostic includes `Charged: $0.00` when confirmed by the task. |
+| 130 | Interrupted with Ctrl-C |
+
+`--timeout SECONDS` defaults to 600 and includes signup, task creation and
+streaming. Local timeouts and interrupts do not cancel work on the server.
+Retrieve the printed ID with `client.get(id)` before trying again. Each new
+invocation can create another billable task.
+
+### Credentials and recovery
+
+The CLI checks `HARNYX_API_KEY` first, then `$XDG_CONFIG_HOME/harnyx/credentials.json`
+(default `~/.config/harnyx/credentials.json`, Windows `%LOCALAPPDATA%\harnyx\credentials.json`).
+Keep this directory outside Git checkouts. Only a missing key and file trigger
+automatic signup. An empty key, unsafe file or rejected credential requires
+manual correction. The CLI always contacts `https://api.harnyx.ai`.
+
+On first signup the CLI saves both `api_key` and `claim_url` **in plaintext**.
+The directory is owner-only (0700), the file is private (0600), and Windows
+uses user-only access controls. Protect backups as well. Open the file privately
+to retrieve your claim link. Never paste either secret into logs or chat.
+
+If signup stops unexpectedly, first ensure no other CLI is running. Check the
+same directory privately for `credentials.json` and `signup.pending`. An
+intact pending file may contain the only copy of both secrets. Preserve it
+and restore it as `credentials.json` only if the destination is absent.
+If the response was lost, the claim link may be unrecoverable. Contact support
+before removing an unresolved pending file or stale `signup.lock`. Alternatively,
+supply an existing key through the environment. Library imports and
+`new Harnyx()` never perform signup or read the CLI's file.
+
 ## Installation
 
 ```sh

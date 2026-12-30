@@ -2,12 +2,22 @@
 
 Official Python and TypeScript SDKs for the [Harnyx Research API](https://harnyx.ai/docs).
 
+## Command line (Node.js 20+)
+
+```sh
+npx harnyx "What changed between the last two Node.js LTS releases?"
+```
+
+The CLI creates an account if you have no configured key. Read about
+[private credential storage, recovery and output formats](typescript/README.md#command-line)
+before running it on a shared machine. The SDKs require an explicit key.
+
 ## Authentication
 
 Create an API key in the [Harnyx Developer Console](https://console.harnyx.ai/api-keys) and expose it as `HARNYX_API_KEY`:
 
 ```sh
-export HARNYX_API_KEY="hnx_..."
+export HARNYX_API_KEY="hnyx_..."
 ```
 
 ## Python (`harnyx-sdk`)
