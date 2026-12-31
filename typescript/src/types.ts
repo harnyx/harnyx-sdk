@@ -55,6 +55,10 @@ export interface ResearchTask {
   fallback?: FallbackPolicy | null;
   executed_by?: ExecutionProvenance | null;
   input: string;
+  /** Public receipt link, present on completed tasks with an active share. */
+  share_url?: string | null;
+  /** Public receipt as JSON, present alongside share_url. */
+  json_url?: string | null;
   output_schema?: JsonObject | null;
   status: ResearchTaskStatus;
   created_at: string;
@@ -65,6 +69,11 @@ export interface ResearchTask {
   error: ResearchTaskFailure | null;
   credits_charged: string | null;
   [key: string]: unknown;
+}
+
+export interface ReceiptLinks {
+  url: string;
+  json_url: string;
 }
 
 export interface ResearchTaskSummary {
@@ -166,6 +175,8 @@ export interface CreateTaskParams {
   artifact_id?: string;
   output_schema?: JsonObject;
   post_processing?: boolean;
+  /** Publish the question, answer and evidence when the task succeeds. */
+  share?: boolean;
   input_file_ids?: string[];
   idempotencyKey?: string;
 }

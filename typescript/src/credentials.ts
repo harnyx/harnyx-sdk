@@ -139,7 +139,9 @@ async function signup(directory: string, file: string, signal: AbortSignal) {
   }
 }
 
-export async function credentials(signal: AbortSignal, notice: (message: string) => void) {
+export async function credentials(
+  signal: AbortSignal, notice: (message: string) => void, allowSignup = true,
+) {
   if (process.env.HARNYX_API_KEY !== undefined) {
     return { api_key: key(process.env.HARNYX_API_KEY), claim_url: undefined };
   }
@@ -149,6 +151,9 @@ export async function credentials(signal: AbortSignal, notice: (message: string)
     const lock = join(directory, "signup.lock");
     const existing = readKey(file);
     if (existing) return existing;
+    if (!allowSignup) {
+      throw new CredentialError("No API key found. Set HARNYX_API_KEY to the key that created the task.");
+    }
     for (let attempt = 0; ; attempt++) {
       signal.throwIfAborted();
       try {

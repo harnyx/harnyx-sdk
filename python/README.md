@@ -75,11 +75,13 @@ with Harnyx() as client:
 
 ## Low-Level Methods
 
-- `client.create(...)` — submit a task (`POST /v1/research/tasks`) with automatic `Idempotency-Key`
+- `client.create(...)` — submit a task (`POST /v1/research/tasks`) with automatic `Idempotency-Key`. Pass `share=True` to publish on success and receive `share_url` and `json_url` on the completed task
 - `client.get(task_id)` — fetch task state (`GET /v1/research/tasks/{id}`)
 - `client.wait(task_id)` — poll until terminal status
 - `client.stream(task_id)` — iterate SSE task and tool-call events with automatic reconnect
 - `client.list(limit=50, cursor=None)` — paginate account tasks (`GET /v1/research/tasks`)
+- `client.share(task_id)` — publish a completed task and get its public `url` and `json_url` (`POST /v1/research/tasks/{id}/share`)
+- `client.revoke_share(task_id)` — turn off the public links (`DELETE /v1/research/tasks/{id}/share`)
 - `client.upload_input(file, filename=None)` / `client.reserve_input_upload(...)` — upload files (`POST /v1/research/tasks/input-uploads`)
 - `client.champions()` — list runnable champions and benchmark medians (`GET /v1/research/champions`)
 

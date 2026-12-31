@@ -47,11 +47,12 @@ beforeEach(async () => {
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const address = server.address();
   if (!address || typeof address === "string") throw new Error();
-  // Keep the production binary pinned to the trusted origin even in tests.
+  // Only the production origin is trusted unless a test overrides the API host.
   writeFileSync(preload, `
     const request = globalThis.fetch;
+    const origin = process.env.TEST_API_ORIGIN ?? "https://api.harnyx.ai";
     globalThis.fetch = (url, init) => {
-      if (!url.startsWith("https://api.harnyx.ai/") || init.credentials !== "omit" ||
+      if (!url.startsWith(origin + "/") || init.credentials !== "omit" ||
           init.redirect !== "error") throw Error("Unsafe request");
       return request("http://127.0.0.1:${address.port}" + new URL(url).pathname, init);
     };
@@ -64,9 +65,12 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-async function run(args: string[], key?: string, interrupt = false) {
+async function run(args: string[], key?: string, interrupt = false, overrides: Record<string, string> = {}) {
   const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: home, LOCALAPPDATA: home };
-  delete (env as NodeJS.ProcessEnv).HARNYX_API_KEY;
+  for (const name of ["HARNYX_API_KEY", "HARNYX_API_BASE_URL", "HARNYX_API_URL"]) {
+    delete (env as NodeJS.ProcessEnv)[name];
+  }
+  Object.assign(env, overrides);
   if (key !== undefined) Object.assign(env, { HARNYX_API_KEY: key });
   const child = spawn(process.execPath, ["--import", preload, bin, ...args], { env, cwd: home });
   let out = "", err = "";
@@ -323,4 +327,163 @@ it("surfaces missing-key guidance without attempting signup", async () => {
   const result = await run(["q"], api_key);
   expect(result).toEqual({ exit: 3, out: "", err: message + "\n" });
   expect(requests.map(request => request.url)).toEqual([tasks]);
+});
+
+const share_url = "https://harnyx.ai/r/" + "t".repeat(43);
+const links = { url: share_url, json_url: share_url + ".json" };
+
+it("publishes on request and keeps the share link out of the report", async () => {
+  let task: object = { id, status: "completed", output: "report", share_url, json_url: links.json_url };
+  handle = (url, res) => url === tasks ? respond(url, res) : event(res, "task.completed", task);
+  expect(await run(["q", "--share"], api_key)).toEqual({
+    exit: 0, out: "report\n", err: `Task: task-1\ntask.completed\nShare: ${share_url}\n`,
+  });
+  expect(JSON.parse(requests[0]!.body)).toEqual({ input: "q", share: true });
+  const full = await run(["q", "--share", "--json"], api_key);
+  expect(JSON.parse(full.out)).toEqual(task);
+  expect(JSON.parse(full.err.trim().split("\n").at(-1)!).message).toBe("Share: " + share_url);
+  for (const bad of [undefined, null, claim_url, "https://example.org/r/x"]) {
+    task = { id, status: "completed", output: "report", share_url: bad };
+    const result = await run(["q", "--share"], api_key);
+    expect(result).toMatchObject({ exit: 0, out: "report\n" });
+    expect(result.err).toContain("No share link was returned. Try: harnyx share task-1");
+  }
+});
+
+it("shares and revokes an existing task", async () => {
+  const methods: string[] = [];
+  server.prependListener("request", req => { methods.push(req.method!); });
+  handle = (_, res) => {
+    if (methods.at(-1) === "DELETE") { res.writeHead(204); return res.end(); }
+    res.end(JSON.stringify(links));
+  };
+  expect(await run(["share", account_id], api_key)).toEqual({ exit: 0, out: share_url + "\n", err: "" });
+  expect(JSON.parse((await run(["share", account_id, "--json"], api_key)).out)).toEqual(links);
+  expect(await run(["share", account_id, "--revoke"], api_key)).toEqual({
+    exit: 0, out: "", err: "Share link revoked.\n",
+  });
+  expect(methods).toEqual(["POST", "POST", "DELETE"]);
+  expect(requests.every(r => r.url === `${tasks}/${account_id}/share`)).toBe(true);
+  expect(requests.every(r => r.headers.authorization === "Bearer " + api_key)).toBe(true);
+});
+
+it.each([[404, 1, "not found"], [409, 1, "Only successfully completed"], [401, 3, "Authentication failed"]])(
+  "reports share HTTP %s without echoing secrets", async (status, exit, message) => {
+    handle = (_, res) => {
+      res.writeHead(status);
+      res.end(JSON.stringify({ error_code: "error", message: `${api_key} ${claim_url}` }));
+    };
+    const result = await run(["share", account_id], api_key);
+    expect(result.exit).toBe(exit);
+    expect(result.err).toContain(message);
+  },
+);
+
+it("rejects unexpected share links", async () => {
+  for (const url of [claim_url, api_key, null]) {
+    handle = (_, res) => { res.end(JSON.stringify({ ...links, url })); };
+    expect((await run(["share", account_id], api_key)).exit).toBe(1);
+  }
+});
+
+it("checks share arguments and never signs up to share", async () => {
+  for (const args of [["share"], ["share", "task-1"], ["share", account_id, "extra"], ["q", "--revoke"],
+    ["share", account_id, "--share"], ["share", account_id, "--mode", "hosted"],
+    ["share", account_id, "--schema", "missing"], ["share", account_id, "--timeout", "0"]]) {
+    expect((await run(args, api_key)).exit).toBe(2);
+  }
+  const result = await run(["share", account_id]);
+  expect(result.exit).toBe(3);
+  expect(result.err).toContain("No API key found");
+  expect(requests).toHaveLength(0);
+});
+
+const staging = "https://api.staging.harnyx.ai";
+const receipt = (origin: string) => ({ url: `${origin}/r/token`, json_url: `${origin}/r/token.json` });
+
+it.each([
+  ["HARNYX_API_BASE_URL", staging, staging, "https://staging.harnyx.ai"],
+  ["HARNYX_API_URL", staging + "/", staging, "https://staging.harnyx.ai"],
+  ["HARNYX_API_BASE_URL", staging, staging, "https://harnyx.ai"],
+  ["HARNYX_API_BASE_URL", "http://localhost:8080/", "http://localhost:8080", "http://localhost:8080"],
+])("honors %s=%s for share, revoke and --share", async (name, value, origin, site) => {
+  const overrides = { [name]: value, TEST_API_ORIGIN: origin };
+  const { url, json_url } = receipt(site);
+  handle = (path, res) => {
+    if (path.endsWith("/share")) return res.end(JSON.stringify({ url, json_url }));
+    if (path === tasks) return respond(path, res);
+    event(res, "task.completed", { id, status: "completed", output: "report", share_url: url, json_url });
+  };
+  expect(await run(["share", account_id], api_key, false, overrides)).toEqual({ exit: 0, out: url + "\n", err: "" });
+  const created = await run(["q", "--share"], api_key, false, overrides);
+  expect(created).toMatchObject({ exit: 0, out: "report\n" });
+  expect(created.err).toContain("Share: " + url);
+  handle = (_, res) => { res.writeHead(204); res.end(); };
+  expect((await run(["share", account_id, "--revoke"], api_key, false, overrides)).exit).toBe(0);
+  expect(requests.map(r => r.url)).toEqual([
+    `${tasks}/${account_id}/share`, tasks, `${tasks}/${id}`, `${tasks}/${account_id}/share`,
+  ]);
+});
+
+it("prefers HARNYX_API_BASE_URL and falls back when it is empty", async () => {
+  handle = (_, res) => { res.end(JSON.stringify(receipt("https://staging.harnyx.ai"))); };
+  for (const overrides of [
+    { HARNYX_API_BASE_URL: staging, HARNYX_API_URL: "https://other.example" },
+    { HARNYX_API_BASE_URL: "", HARNYX_API_URL: staging },
+  ]) {
+    const result = await run(["share", account_id], api_key, false, { ...overrides, TEST_API_ORIGIN: staging });
+    expect(result.exit).toBe(0);
+  }
+});
+
+it("rejects receipt links outside the target deployment", async () => {
+  const reject = async (urls: string[], overrides: Record<string, string>) => {
+    // Each concurrent run uses its own task ID to select its response.
+    const ids = urls.map((_, index) => account_id.slice(0, -1) + index);
+    handle = (path, res) => {
+      const url = urls[ids.findIndex(task => path === `${tasks}/${task}/share`)];
+      res.end(JSON.stringify({ url, json_url: url }));
+    };
+    requests = [];
+    const results = await Promise.all(ids.map(task => run(["share", task], api_key, false, overrides)));
+    for (const result of results) {
+      expect(result).toEqual({ exit: 1, out: "", err: "Unexpected share response.\n" });
+    }
+    expect(requests).toHaveLength(urls.length);
+  };
+  const hostile = [
+    "https://evil.example/r/token", "javascript:alert(1)//harnyx.ai/r/token",
+    "https://staging.harnyx.ai.evil.example/r/token", "https://staging.harnyx.ai@evil.example/r/token",
+    "https://evilstaging.harnyx.ai/r/token", "http://staging.harnyx.ai/r/token",
+    "https://staging.harnyx.ai/r/../claim", "https://staging.harnyx.ai/r/token?next=evil",
+  ];
+  await reject(hostile, { HARNYX_API_BASE_URL: staging, TEST_API_ORIGIN: staging });
+  await reject(["https://staging.harnyx.ai/r/token", "https://api.harnyx.ai/r/token"], {});
+  await reject(["http://localhost:9999/r/token", "https://harnyx.ai/r/token"], {
+    HARNYX_API_BASE_URL: "http://localhost:8080", TEST_API_ORIGIN: "http://localhost:8080",
+  });
+});
+
+it("rejects invalid API overrides before any request", async () => {
+  for (const value of ["ftp://api.harnyx.ai", "javascript:alert(1)", "api.harnyx.ai", "https://user:pw@api.harnyx.ai"]) {
+    const result = await run(["q"], api_key, false, { HARNYX_API_BASE_URL: value });
+    expect(result.exit).toBe(2);
+    expect(result.err).toContain("http or https URL");
+  }
+  expect(requests).toHaveLength(0);
+});
+
+it("never sends stored credentials to an overridden host or signs up there", async () => {
+  const overrides = { HARNYX_API_BASE_URL: staging, TEST_API_ORIGIN: staging };
+  expect((await run(["q"], undefined, false, overrides)).exit).toBe(3);
+  mkdirSync(directory, { mode: 0o700 });
+  writeFileSync(file, JSON.stringify({ api_key, claim_url }), { mode: 0o600 });
+  for (const args of [["q"], ["share", account_id]]) {
+    const result = await run(args, undefined, false, overrides);
+    expect(result.exit).toBe(3);
+    expect(result.err).toContain("Set HARNYX_API_KEY");
+  }
+  expect(requests).toHaveLength(0);
+  // Spelling out the production host is not an override.
+  expect((await run(["q"], undefined, false, { HARNYX_API_BASE_URL: "https://api.harnyx.ai/" })).exit).toBe(0);
 });

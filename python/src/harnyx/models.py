@@ -64,6 +64,8 @@ class ResearchTask(_HarnyxModel):
     fallback: FallbackPolicy | None = None
     executed_by: ExecutionProvenance | None = None
     input: str
+    share_url: str | None = None
+    json_url: str | None = None
     output_schema: dict[str, Any] | None = None
     status: ResearchTaskStatus
     created_at: datetime
@@ -73,6 +75,11 @@ class ResearchTask(_HarnyxModel):
     citations: list[ResearchTaskCitation | None] | None = None
     error: ResearchTaskFailure | None = None
     credits_charged: str | None = None
+
+
+class ReceiptLinks(_HarnyxModel):
+    url: str
+    json_url: str
 
 
 class ResearchTaskSummary(_HarnyxModel):

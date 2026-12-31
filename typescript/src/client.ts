@@ -18,6 +18,7 @@ import type {
   InputUploadRequest,
   InputUploadReservation,
   ListTasksParams,
+  ReceiptLinks,
   RequestOptions,
   ResearchChampion,
   ResearchTask,
@@ -272,6 +273,9 @@ function buildCreatePayload(params: CreateTaskParams): Record<string, unknown> {
   if (params.post_processing !== undefined) {
     payload["post_processing"] = params.post_processing;
   }
+  if (params.share !== undefined) {
+    payload["share"] = params.share;
+  }
   if (params.input_file_ids !== undefined) {
     payload["input_file_ids"] = params.input_file_ids;
   }
@@ -357,6 +361,24 @@ export class Harnyx {
       "GET",
       `/v1/research/tasks/${encodeURIComponent(taskId)}`,
       { signal: options.signal, deadlineMs },
+    );
+  }
+
+  /** Publish a completed task, or return its existing public links. */
+  async share(taskId: string, options: RequestOptions = {}): Promise<ReceiptLinks> {
+    return this.requestJson<ReceiptLinks>(
+      "POST",
+      `/v1/research/tasks/${encodeURIComponent(taskId)}/share`,
+      { signal: options.signal },
+    );
+  }
+
+  /** Revoke a task's public links. Succeeds if the task is not shared. */
+  async revokeShare(taskId: string, options: RequestOptions = {}): Promise<void> {
+    await this.requestJson<void>(
+      "DELETE",
+      `/v1/research/tasks/${encodeURIComponent(taskId)}/share`,
+      { signal: options.signal, noContent: true },
     );
   }
 
@@ -670,6 +692,7 @@ export class Harnyx {
       extraHeaders?: Record<string, string>;
       signal?: AbortSignal;
       deadlineMs?: number;
+      noContent?: boolean;
     } = {},
   ): Promise<T> {
     const url = `${this.baseUrl}${path}`;
@@ -704,6 +727,11 @@ export class Harnyx {
 
         if (!response.ok) {
           throw await buildApiError(response);
+        }
+
+        if (opts.noContent) {
+          await response.body?.cancel();
+          return undefined as T;
         }
 
         const text = await response.text();

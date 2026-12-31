@@ -29,6 +29,7 @@ export type {
   ListTasksParams,
   ModelInventory,
   NetworkExecutionProvenance,
+  ReceiptLinks,
   RequestOptions,
   ResearchChampion,
   ResearchMode,

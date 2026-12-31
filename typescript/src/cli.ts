@@ -3,19 +3,22 @@ import { readFileSync } from "node:fs";
 import { parseArgs, stripVTControlCharacters } from "node:util";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import {
-  APIError, AuthenticationError, Harnyx, TaskFailedError, TimeoutError,
+  APIError, AuthenticationError, ConflictError, Harnyx, NotFoundError, TaskFailedError, TimeoutError,
   type JsonObject,
 } from "./index.js";
 import { apiOrigin, credentials, CredentialError } from "./credentials.js";
 
-const help = `Usage: harnyx "question" [--schema FILE] [--json] [--timeout SECONDS] [--mode hosted|network]
+const help = `Usage: harnyx "question" [--schema FILE] [--json] [--timeout SECONDS] [--mode hosted|network] [--share]
+       harnyx share TASK_ID [--revoke] [--json] [--timeout SECONDS]
   --schema FILE  Request JSON output matching a Draft 2020-12 schema
   --json         Print the full completed task
   --timeout N    Total seconds (default 600)
   --mode         Execution runtime (network shares input with an independent provider)
+  --share        Publish the question, answer and evidence at a public link on success
+  --revoke       Turn off a task's public link
   --help         Show this help
   --version      Show the installed version
-If no key is configured, creates an account and stores credentials privately.`;
+If no key is configured, asking a question creates an account and stores credentials privately.`;
 
 class Failure extends Error {
   constructor(readonly exit: number, message: string) { super(message); }
@@ -63,6 +66,7 @@ function argumentsForRun() {
       options: {
         json: { type: "boolean" }, schema: { type: "string" },
         mode: { type: "string" }, timeout: { type: "string", default: "600" },
+        share: { type: "boolean" }, revoke: { type: "boolean" },
         help: { type: "boolean" }, version: { type: "boolean" },
       },
     });
@@ -119,6 +123,68 @@ function failure(error: unknown) {
   return new Failure(1, "Research request failed. Check your connection.");
 }
 
+type Secrets = Awaited<ReturnType<typeof credentials>>;
+
+function print(output: string, secrets: Secrets, serialized: boolean) {
+  // Match serialized secrets too, including object keys. Only replace URL
+  // token characters in the fallback so surrounding JSON stays intact.
+  let safe = output.replaceAll(secrets.api_key, "[redacted]");
+  if (secrets.claim_url) {
+    const url = serialized ? JSON.stringify(secrets.claim_url).slice(1, -1) : secrets.claim_url;
+    safe = safe.replaceAll(url, "[redacted]");
+  }
+  safe = safe.replace(/https:\/\/[\w.-]+\.harnyx\.ai\/claim#token=[\w-]+/gi, "[redacted]");
+  process.stdout.write(safe.endsWith("\n") ? safe : safe + "\n");
+}
+
+const productionReceipts = "https://harnyx.ai";
+
+// Receipts live on the site next to the API: api.staging.harnyx.ai publishes
+// to staging.harnyx.ai. Local and mock servers may serve both from one origin.
+function apiTarget() {
+  const override = [process.env.HARNYX_API_BASE_URL, process.env.HARNYX_API_URL]
+    .map(value => value?.trim()).find(Boolean);
+  let url: URL;
+  try {
+    url = new URL(override ?? apiOrigin);
+    if (!["http:", "https:"].includes(url.protocol) ||
+        url.username || url.password || url.search || url.hash) throw new Error();
+  } catch {
+    throw new Failure(2, "Expected HARNYX_API_BASE_URL or HARNYX_API_URL to be an http or https URL.");
+  }
+  const baseUrl = (url.origin + url.pathname).replace(/\/+$/, "");
+  if (baseUrl === apiOrigin) return { baseUrl, custom: false, receiptOrigins: [productionReceipts] };
+  const receiptOrigins = [url.origin, url.origin.replace(/\/\/api\.(?=[^/]*\.)/, "//")];
+  // Harnyx deployments can also return the canonical production site.
+  if (url.protocol === "https:" && url.hostname.endsWith(".harnyx.ai")) receiptOrigins.push(productionReceipts);
+  return { baseUrl, custom: true, receiptOrigins };
+}
+
+type Target = ReturnType<typeof apiTarget>;
+
+function isReceiptUrl(value: unknown, { receiptOrigins }: Target): value is string {
+  return typeof value === "string" && receiptOrigins.some(origin =>
+    value.startsWith(origin + "/r/") && /^[\w-]+(?:\.json)?$/.test(value.slice(origin.length + 3)));
+}
+
+async function shareTask(client: Harnyx, id: string, revoke: boolean, secrets: Secrets, target: Target) {
+  try {
+    if (revoke) {
+      await client.revokeShare(id, { signal });
+      return diagnostic("Share link revoked.");
+    }
+    const links = await client.share(id, { signal });
+    if (!isReceiptUrl(links?.url, target) || !isReceiptUrl(links.json_url, target)) {
+      throw new Failure(1, "Unexpected share response.");
+    }
+    print(json ? JSON.stringify(links) : links.url, secrets, json);
+  } catch (error) {
+    if (error instanceof NotFoundError) throw new Failure(1, "Research task not found for this API key.");
+    if (error instanceof ConflictError) throw new Failure(1, "Only successfully completed tasks can be shared.");
+    throw error;
+  }
+}
+
 const controller = new AbortController();
 const { signal } = controller;
 process.on("SIGINT", () => controller.abort(new Failure(130, "Interrupted.")));
@@ -137,27 +203,40 @@ async function main() {
     const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
     return console.log(pkg.version);
   }
+  const sharing = positionals[0] === "share" && positionals.length <= 2;
   const [input] = positionals;
   const timeoutMs = Number(values.timeout) * 1000;
   const runtime = values.mode;
-  if (!input?.trim() || positionals.length !== 1 ||
+  if (sharing && (
+    !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(positionals[1] ?? "") ||
+    values.share || values.schema !== undefined || runtime !== undefined)) {
+    throw new Failure(2, "Expected harnyx share TASK_ID [--revoke]. See harnyx --help.");
+  }
+  if (!input?.trim() || (!sharing && (positionals.length !== 1 || values.revoke)) ||
       !/^(?:\d+\.?\d*|\.\d+)$/.test(values.timeout) ||
       !(timeoutMs >= 1 && timeoutMs <= 2_147_483_647) ||
       (runtime !== undefined && runtime !== "hosted" && runtime !== "network")) {
     throw new Failure(2, "Expected one question, a positive timeout and hosted or network. See harnyx --help.");
   }
   const output_schema = values.schema === undefined ? undefined : schema(values.schema);
+  const target = apiTarget();
+  // Stored keys belong to production. Never send them to another host, and
+  // never save another host's signup in their place.
+  if (target.custom && process.env.HARNYX_API_KEY === undefined) {
+    throw new Failure(3, "Set HARNYX_API_KEY when overriding the API host. Stored credentials are for production only.");
+  }
   const timer = setTimeout(() => controller.abort(new Failure(5, "Timed out.")), timeoutMs);
   try {
-    const secrets = await credentials(signal, diagnostic);
+    const secrets = await credentials(signal, diagnostic, !sharing);
     apiKey = secrets.api_key;
     signal.throwIfAborted();
     const client = new Harnyx({
-      apiKey, baseUrl: apiOrigin,
+      apiKey, baseUrl: target.baseUrl,
       fetch: (url, init) => fetch(url, { ...init, redirect: "error", credentials: "omit" }),
     });
+    if (sharing) return await shareTask(client, positionals[1]!, !!values.revoke, secrets, target);
     const task = await client.run({
-      input, output_schema, runtime, idempotencyKey: crypto.randomUUID(),
+      input, output_schema, runtime, share: values.share, idempotencyKey: crypto.randomUUID(),
     }, {
       signal, timeoutMs, raiseOnFailure: false,
       onCreated({ id }) {
@@ -174,15 +253,11 @@ async function main() {
     if (task.status !== "completed") throw new Failure(1, "Task did not complete.");
     const output = json ? JSON.stringify(task) : output_schema ? JSON.stringify(task.output) : task.output;
     if (typeof output !== "string") throw new Failure(1, "Unexpected task output.");
-    // Match serialized secrets too, including object keys. Only replace URL
-    // token characters in the fallback so surrounding JSON stays intact.
-    let safe = output.replaceAll(apiKey, "[redacted]");
-    if (secrets.claim_url) {
-      const url = json || output_schema ? JSON.stringify(secrets.claim_url).slice(1, -1) : secrets.claim_url;
-      safe = safe.replaceAll(url, "[redacted]");
+    print(output, secrets, json || !!output_schema);
+    if (values.share) {
+      diagnostic(isReceiptUrl(task.share_url, target) ? `Share: ${task.share_url}`
+        : `No share link was returned. Try: harnyx share ${taskId}`);
     }
-    safe = safe.replace(/https:\/\/[\w.-]+\.harnyx\.ai\/claim#token=[\w-]+/gi, "[redacted]");
-    process.stdout.write(safe.endsWith("\n") ? safe : safe + "\n");
   } finally {
     clearTimeout(timer);
   }

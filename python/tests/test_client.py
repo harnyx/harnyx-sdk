@@ -21,6 +21,7 @@ from harnyx import (
     NetworkExecutionProvenance,
     NotFoundError,
     RateLimitError,
+    ReceiptLinks,
     ResearchTaskEvent,
     ServerError,
     TaskFailedError,
@@ -812,3 +813,45 @@ async def test_async_wait_propagates_deadline_into_get_retry_sleep() -> None:
     elapsed = time.monotonic() - started
     assert elapsed < 0.5
 
+
+
+SHARE_LINKS = {"url": "https://harnyx.ai/r/token", "json_url": "https://harnyx.ai/r/token.json"}
+
+
+def _share_handler(seen: list[tuple[str, str, bytes]]) -> Callable[[httpx.Request], httpx.Response]:
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, request.url.path, request.content))
+        if request.method == "DELETE":
+            return httpx.Response(204)
+        if request.url.path.endswith("/share"):
+            return httpx.Response(200, json=SHARE_LINKS)
+        extra = {"share_url": SHARE_LINKS["url"], "json_url": SHARE_LINKS["json_url"]}
+        return httpx.Response(202, json=_task_payload(status="completed", extra=extra))
+
+    return handler
+
+
+def _assert_share_requests(seen: list[tuple[str, str, bytes]]) -> None:
+    assert json.loads(seen[0][2]) == {"input": "Share me", "share": True}
+    path = f"/v1/research/tasks/{TASK_ID}/share"
+    assert seen[1:] == [("POST", path, b""), ("DELETE", path, b"")]
+
+
+def test_share_and_revoke() -> None:
+    seen: list[tuple[str, str, bytes]] = []
+    client = _sync_client(_share_handler(seen))
+    task = client.run("Share me", share=True)
+    assert (task.share_url, task.json_url) == (SHARE_LINKS["url"], SHARE_LINKS["json_url"])
+    assert client.share(TASK_ID) == ReceiptLinks(**SHARE_LINKS)
+    client.revoke_share(TASK_ID)
+    _assert_share_requests(seen)
+
+
+async def test_async_share_and_revoke() -> None:
+    seen: list[tuple[str, str, bytes]] = []
+    async with _async_client(_share_handler(seen)) as client:
+        task = await client.run("Share me", share=True)
+        assert (task.share_url, task.json_url) == (SHARE_LINKS["url"], SHARE_LINKS["json_url"])
+        assert await client.share(TASK_ID) == ReceiptLinks(**SHARE_LINKS)
+        await client.revoke_share(TASK_ID)
+    _assert_share_requests(seen)

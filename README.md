@@ -8,6 +8,9 @@ Official Python and TypeScript SDKs for the [Harnyx Research API](https://harnyx
 npx harnyx "What changed between the last two Node.js LTS releases?"
 ```
 
+Add `--share` to publish the question, answer and evidence at a public link, or
+run `npx harnyx share <task_id>` for a completed task (`--revoke` turns it off).
+
 The CLI creates an account if you have no configured key. Read about
 [private credential storage, recovery and output formats](typescript/README.md#command-line)
 before running it on a shared machine. The SDKs require an explicit key.
