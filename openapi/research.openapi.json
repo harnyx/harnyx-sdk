@@ -474,6 +474,96 @@
         "title": "PaymentFailureCode",
         "type": "string"
       },
+      "PublicResearchReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "maxLength": 500000,
+            "title": "Answer",
+            "type": "string"
+          },
+          "citations": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReceiptCitation"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "title": "Citations",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "execution_log": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptStep"
+            },
+            "maxItems": 100,
+            "title": "Execution Log",
+            "type": "array"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "title": "Finished At",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "question": {
+            "maxLength": 200000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "status": {
+            "const": "completed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "id",
+          "question",
+          "answer",
+          "note",
+          "citations",
+          "execution_log",
+          "created_at",
+          "finished_at",
+          "status"
+        ],
+        "title": "PublicResearchReceipt",
+        "type": "object"
+      },
       "PurchaseFailureResponse": {
         "additionalProperties": false,
         "properties": {
@@ -603,6 +693,99 @@
           "error"
         ],
         "title": "PurchaseResponse",
+        "type": "object"
+      },
+      "ReceiptCitation": {
+        "additionalProperties": false,
+        "properties": {
+          "excerpts": {
+            "items": {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Excerpts",
+            "type": "array"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "url": {
+            "format": "uri",
+            "maxLength": 2083,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "title",
+          "excerpts"
+        ],
+        "title": "ReceiptCitation",
+        "type": "object"
+      },
+      "ReceiptLinks": {
+        "additionalProperties": false,
+        "properties": {
+          "json_url": {
+            "title": "Json Url",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "json_url"
+        ],
+        "title": "ReceiptLinks",
+        "type": "object"
+      },
+      "ReceiptStep": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "enum": [
+              "ok",
+              "failed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "tool": {
+            "enum": [
+              "search_web",
+              "search_ai",
+              "fetch_page",
+              "embed_text",
+              "rerank",
+              "decision_query",
+              "llm_chat",
+              "test_tool",
+              "tooling_info"
+            ],
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "outcome"
+        ],
+        "title": "ReceiptStep",
         "type": "object"
       },
       "ResearchChampion": {
@@ -749,6 +932,12 @@
             ],
             "title": "Runtime",
             "type": "string"
+          },
+          "share": {
+            "default": false,
+            "description": "Publish question, answer and evidence on success.",
+            "title": "Share",
+            "type": "boolean"
           },
           "stream": {
             "default": false,
@@ -934,6 +1123,17 @@
             "title": "Input",
             "type": "string"
           },
+          "json_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Json Url"
+          },
           "mode": {
             "description": "Research mode used for this research task.",
             "enum": [
@@ -989,6 +1189,17 @@
             ],
             "title": "Runtime",
             "type": "string"
+          },
+          "share_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Url"
           },
           "status": {
             "$ref": "#/components/schemas/ResearchTaskStatus"
@@ -1785,6 +1996,46 @@
         "summary": "Get"
       }
     },
+    "/v1/public/research-receipts/{token}": {
+      "get": {
+        "operationId": "get_public_research_receipt_v1_public_research_receipts__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicResearchReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [],
+        "summary": "Get Public Research Receipt"
+      }
+    },
     "/v1/research/champions": {
       "get": {
         "description": "List runnable current and former champions, candidate model IDs and median benchmark scores.",
@@ -2261,6 +2512,155 @@
           }
         ],
         "summary": "Get Research Task"
+      }
+    },
+    "/v1/research/tasks/{task_id}/share": {
+      "delete": {
+        "operationId": "revoke_research_task_share_v1_research_tasks__task_id__share_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Platform API-key authentication failed.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer authentication challenge when API-key authentication fails.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Research task not found (`error_code: not_found`)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed (`error_code: validation_failed`)."
+          }
+        },
+        "security": [
+          {
+            "PlatformApiKey": []
+          }
+        ],
+        "summary": "Revoke Research Task Share"
+      },
+      "post": {
+        "operationId": "share_research_task_v1_research_tasks__task_id__share_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptLinks"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Platform API-key authentication failed.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer authentication challenge when API-key authentication fails.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Research task not found (`error_code: not_found`)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Research task is not completed successfully."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed (`error_code: validation_failed`)."
+          }
+        },
+        "security": [
+          {
+            "PlatformApiKey": []
+          }
+        ],
+        "summary": "Share Research Task"
       }
     },
     "/v1/research/wsdm/bonuses": {

@@ -126,6 +126,46 @@ describe("Harnyx TypeScript client", () => {
     expect(task.fallback).toBe("none");
   });
 
+  it("creates shared tasks, shares completed tasks and revokes with an empty 204", async () => {
+    const seen: Array<{ method?: string; path: string; body: unknown }> = [];
+    const links = { url: "https://harnyx.ai/r/token", json_url: "https://harnyx.ai/r/token.json" };
+    const mockFetch: typeof fetch = async (input, init) => {
+      const path = new URL(String(input)).pathname;
+      seen.push({ method: init?.method, path, body: init?.body });
+      if (init?.method === "DELETE") return new Response(null, { status: 204 });
+      if (path.endsWith("/share")) return jsonResponse(links);
+      return jsonResponse(taskPayload({
+        status: "completed", output: "report", share_url: links.url, json_url: links.json_url,
+      }), 202);
+    };
+    const client = new Harnyx({ apiKey: "hnx_test", fetch: mockFetch });
+
+    const task = await client.run({ input: "Share me", share: true });
+    expect([task.share_url, task.json_url]).toEqual([links.url, links.json_url]);
+    await client.create({ input: "Keep private", share: false });
+    expect(await client.share(TASK_ID)).toEqual(links);
+    expect(await client.revokeShare(TASK_ID)).toBeUndefined();
+
+    expect(seen.slice(0, 2).map(({ body }) => JSON.parse(String(body)))).toEqual([
+      { input: "Share me", share: true }, { input: "Keep private", share: false },
+    ]);
+    const path = `/v1/research/tasks/${TASK_ID}/share`;
+    expect(seen.slice(2)).toEqual([
+      { method: "POST", path, body: undefined }, { method: "DELETE", path, body: undefined },
+    ]);
+  });
+
+  it("raises typed errors from share() and revokeShare()", async () => {
+    let status = 409;
+    const client = new Harnyx({
+      apiKey: "hnx_test",
+      fetch: async () => jsonResponse({ error_code: "research_task_not_completed", message: "no" }, status),
+    });
+    await expect(client.share(TASK_ID)).rejects.toBeInstanceOf(ConflictError);
+    status = 404;
+    await expect(client.revokeShare(TASK_ID)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
   it("maps HTTP error statuses to typed errors", async () => {
     const cases: Array<[number, Record<string, string>, new (...args: never[]) => Error]> = [
       [401, { error_code: "missing_authorization", message: "Set a Bearer API key." }, AuthenticationError],

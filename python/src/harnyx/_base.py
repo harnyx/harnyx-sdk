@@ -96,6 +96,7 @@ def build_create_payload(
     artifact_id: str | UUID | None = None,
     output_schema: Mapping[str, Any] | None = None,
     post_processing: bool | None = None,
+    share: bool | None = None,
     input_file_ids: Sequence[str | UUID] | None = None,
     stream: bool | None = None,
     include_raw_tool_calls: bool | None = None,
@@ -115,6 +116,8 @@ def build_create_payload(
         payload["output_schema"] = dict(output_schema)
     if post_processing is not None:
         payload["post_processing"] = post_processing
+    if share is not None:
+        payload["share"] = share
     if input_file_ids is not None:
         payload["input_file_ids"] = [str(file_id) for file_id in input_file_ids]
     if stream is not None:

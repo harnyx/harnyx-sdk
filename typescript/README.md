@@ -44,13 +44,33 @@ streaming. Local timeouts and interrupts do not cancel work on the server.
 Retrieve the printed ID with `client.get(id)` before trying again. Each new
 invocation can create another billable task.
 
+### Share a report
+
+```sh
+npx harnyx --share "What changed in HTTP/3?" > report.md
+npx harnyx share <task_id>
+npx harnyx share <task_id> --revoke
+```
+
+**Anyone with the link can read the question, answer and evidence.** `--share`
+publishes only if the task succeeds and prints `Share: <url>` to stderr, so
+stdout still contains just the report. `harnyx share` prints the link for a
+completed task to stdout, or `url` and `json_url` with `--json`. `--revoke`
+turns the link off. These commands need the key that created the task and
+never create an account.
+
 ### Credentials and recovery
 
 The CLI checks `HARNYX_API_KEY` first, then `$XDG_CONFIG_HOME/harnyx/credentials.json`
 (default `~/.config/harnyx/credentials.json`, Windows `%LOCALAPPDATA%\harnyx\credentials.json`).
 Keep this directory outside Git checkouts. Only a missing key and file trigger
 automatic signup. An empty key, unsafe file or rejected credential requires
-manual correction. The CLI always contacts `https://api.harnyx.ai`.
+manual correction.
+
+The CLI contacts `https://api.harnyx.ai`. To target another deployment, set
+`HARNYX_API_BASE_URL` (or `HARNYX_API_URL`, used if the first is empty) to an
+http or https URL. An override also requires `HARNYX_API_KEY`: the CLI never
+sends stored credentials to another host or signs up there.
 
 On first signup the CLI saves both `api_key` and `claim_url` **in plaintext**.
 The directory is owner-only (0700), the file is private (0600), and Windows
@@ -123,11 +143,13 @@ const task = await client.run({
 
 ## Low-Level Methods
 
-- `client.create(params)` — submit a task (`POST /v1/research/tasks`) with automatic `Idempotency-Key`
+- `client.create(params)` — submit a task (`POST /v1/research/tasks`) with automatic `Idempotency-Key`. Set `share: true` to publish on success and receive `share_url` and `json_url` on the completed task
 - `client.get(taskId)` — fetch task state (`GET /v1/research/tasks/{id}`)
 - `client.wait(taskId, options?)` — poll until terminal status
 - `client.stream(taskId, options?)` — iterate SSE events with automatic reconnect
 - `client.list(params?)` — paginate account tasks (`GET /v1/research/tasks`)
+- `client.share(taskId)` — publish a completed task and get its public `url` and `json_url` (`POST /v1/research/tasks/{id}/share`)
+- `client.revokeShare(taskId)` — turn off the public links (`DELETE /v1/research/tasks/{id}/share`)
 - `client.uploadInput(file, filename)` / `client.reserveInputUpload(params)` — upload input files
 - `client.champions()` — list runnable champions and benchmark medians
 

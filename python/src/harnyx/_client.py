@@ -39,6 +39,7 @@ from harnyx.errors import HarnyxError, TimeoutError
 from harnyx.models import (
     FallbackPolicy,
     InputUploadReservation,
+    ReceiptLinks,
     ResearchChampion,
     ResearchMode,
     ResearchRuntime,
@@ -108,6 +109,7 @@ class Harnyx:
         artifact_id: str | UUID | None = None,
         output_schema: Mapping[str, Any] | None = None,
         post_processing: bool | None = None,
+        share: bool | None = None,
         input_file_ids: Sequence[str | UUID] | None = None,
         idempotency_key: str | None = None,
     ) -> ResearchTask:
@@ -119,6 +121,7 @@ class Harnyx:
             artifact_id=artifact_id,
             output_schema=output_schema,
             post_processing=post_processing,
+            share=share,
             input_file_ids=input_file_ids,
         )
         key = idempotency_key if idempotency_key is not None else str(uuid4())
@@ -141,6 +144,15 @@ class Harnyx:
     ) -> ResearchTask:
         response = self._request("GET", f"/v1/research/tasks/{task_id}", deadline=deadline)
         return ResearchTask.model_validate(response.json())
+
+    def share(self, task_id: str | UUID) -> ReceiptLinks:
+        """Publish a completed task, or return its existing public links."""
+        response = self._request("POST", f"/v1/research/tasks/{task_id}/share")
+        return ReceiptLinks.model_validate(response.json())
+
+    def revoke_share(self, task_id: str | UUID) -> None:
+        """Revoke a task's public links. Succeeds if the task is not shared."""
+        self._request("DELETE", f"/v1/research/tasks/{task_id}/share")
 
     def list(
         self,
@@ -312,6 +324,7 @@ class Harnyx:
         artifact_id: str | UUID | None = None,
         output_schema: Mapping[str, Any] | None = None,
         post_processing: bool | None = None,
+        share: bool | None = None,
         input_file_ids: Sequence[str | UUID] | None = None,
         idempotency_key: str | None = None,
         poll_interval: float = DEFAULT_POLL_INTERVAL,
@@ -328,6 +341,7 @@ class Harnyx:
             artifact_id=artifact_id,
             output_schema=output_schema,
             post_processing=post_processing,
+            share=share,
             input_file_ids=input_file_ids,
             idempotency_key=idempotency_key,
         )
@@ -556,6 +570,7 @@ class AsyncHarnyx:
         artifact_id: str | UUID | None = None,
         output_schema: Mapping[str, Any] | None = None,
         post_processing: bool | None = None,
+        share: bool | None = None,
         input_file_ids: Sequence[str | UUID] | None = None,
         idempotency_key: str | None = None,
     ) -> ResearchTask:
@@ -567,6 +582,7 @@ class AsyncHarnyx:
             artifact_id=artifact_id,
             output_schema=output_schema,
             post_processing=post_processing,
+            share=share,
             input_file_ids=input_file_ids,
         )
         key = idempotency_key if idempotency_key is not None else str(uuid4())
@@ -589,6 +605,15 @@ class AsyncHarnyx:
     ) -> ResearchTask:
         response = await self._request("GET", f"/v1/research/tasks/{task_id}", deadline=deadline)
         return ResearchTask.model_validate(response.json())
+
+    async def share(self, task_id: str | UUID) -> ReceiptLinks:
+        """Publish a completed task, or return its existing public links."""
+        response = await self._request("POST", f"/v1/research/tasks/{task_id}/share")
+        return ReceiptLinks.model_validate(response.json())
+
+    async def revoke_share(self, task_id: str | UUID) -> None:
+        """Revoke a task's public links. Succeeds if the task is not shared."""
+        await self._request("DELETE", f"/v1/research/tasks/{task_id}/share")
 
     async def list(
         self,
@@ -760,6 +785,7 @@ class AsyncHarnyx:
         artifact_id: str | UUID | None = None,
         output_schema: Mapping[str, Any] | None = None,
         post_processing: bool | None = None,
+        share: bool | None = None,
         input_file_ids: Sequence[str | UUID] | None = None,
         idempotency_key: str | None = None,
         poll_interval: float = DEFAULT_POLL_INTERVAL,
@@ -776,6 +802,7 @@ class AsyncHarnyx:
             artifact_id=artifact_id,
             output_schema=output_schema,
             post_processing=post_processing,
+            share=share,
             input_file_ids=input_file_ids,
             idempotency_key=idempotency_key,
         )
